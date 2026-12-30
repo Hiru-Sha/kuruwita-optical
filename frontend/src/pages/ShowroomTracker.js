@@ -6,6 +6,7 @@ const tok   = () => localStorage.getItem('ko_token');
 const hdr   = () => ({ 'Content-Type':'application/json', Authorization:`Bearer ${tok()}` });
 const api   = (p,m='GET',b=null) => fetch(`${BASE()}${p}`,{method:m,headers:hdr(),body:b?JSON.stringify(b):null}).then(r=>r.json());
 const C = { navy:'#0f1f3d', gold:'#c9a84c', cream:'#f8f5ef', border:'#e0ddd6', muted:'#6b7280', success:'#15803d', danger:'#dc2626' };
+const WEEKLY_CHECK_DRAFT_KEY = 'ko_weekly_check_draft_v1';
 
 // ── Lazy image ────────────────────────────────────────────────
 function Thumb({ itemId, name, onFull }) {
@@ -81,8 +82,44 @@ export default function ShowroomTracker() {
   const [saving,     setSaving]     = useState({});
   const [toast,      setToast]      = useState('');
   const [fullImg,    setFullImg]    = useState(null);
-  const [checkMode,  setCheckMode]  = useState(false);
-  const [checkedIds, setCheckedIds] = useState(new Set());
+  // Restore an unfinished weekly check after navigation, refresh, or remount.
+  const [checkMode, setCheckMode] = useState(() => {
+    try { return Boolean(JSON.parse(localStorage.getItem(WEEKLY_CHECK_DRAFT_KEY) || 'null')?.active); }
+    catch { return false; }
+  });
+  const [checkedIds, setCheckedIds] = useState(() => {
+    try {
+      const draft = JSON.parse(localStorage.getItem(WEEKLY_CHECK_DRAFT_KEY) || 'null');
+      return new Set(Array.isArray(draft?.checkedIds) ? draft.checkedIds : []);
+    } catch { return new Set(); }
+  });
+
+  // Persist progress immediately whenever a confirmation changes.
+  useEffect(() => {
+    if (!checkMode) return;
+    try {
+      localStorage.setItem(WEEKLY_CHECK_DRAFT_KEY, JSON.stringify({
+        active: true,
+        checkedIds: Array.from(checkedIds),
+        updatedAt: new Date().toISOString()
+      }));
+    } catch (error) {
+      // Keep the check usable if browser storage is unavailable or full.
+      console.warn('Could not save weekly check draft', error);
+    }
+  }, [checkMode, checkedIds]);
+
+  const startWeeklyCheck = () => {
+    setCheckMode(true);
+    showToast('Weekly check started — progress saves automatically');
+  };
+
+  const exitWeeklyCheck = () => {
+    setCheckMode(false);
+    setCheckedIds(new Set());
+    try { localStorage.removeItem(WEEKLY_CHECK_DRAFT_KEY); } catch {}
+    showToast('Weekly check draft cleared');
+  };
 
   const showToast = msg => { setToast(msg); setTimeout(()=>setToast(''),2500); };
 
@@ -192,7 +229,7 @@ export default function ShowroomTracker() {
           <h1 style={{ fontFamily:"'Playfair Display',serif", fontSize:24, color:C.navy, margin:0 }}>Showroom Tracker</h1>
           <div style={{ display:'flex', gap:6 }}>
             <button onClick={load} style={{ padding:'8px 14px', background:'white', border:`1.5px solid ${C.border}`, borderRadius:9, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:'inherit', color:C.navy }}>🔄</button>
-            <button onClick={()=>{ setCheckMode(m=>!m); setCheckedIds(new Set()); }}
+            <button onClick={checkMode ? exitWeeklyCheck : startWeeklyCheck}
               style={{ padding:'8px 14px', background:checkMode?C.navy:'#fef9c3', border:`1.5px solid ${checkMode?C.navy:'#fde68a'}`,
                 borderRadius:9, fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:'inherit', color:checkMode?'white':'#92400e' }}>
               {checkMode ? '✕ Exit Check' : '✅ Weekly Check'}
