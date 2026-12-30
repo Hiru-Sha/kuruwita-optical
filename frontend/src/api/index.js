@@ -70,7 +70,7 @@ export const deleteOrder    = (id)       => api.delete(`/orders/${id}`);
 export const addCallLog     = (id, note) => api.post(`/orders/${id}/calllogs`, { note });
 
 // ---- Customers ----
-export const getCustomers   = (params)   => api.get('/customers', { params });
+export const getCustomers   = (params)   => api.get('/customers', { params: { limit: 1000, ...params } });
 export const getCustomer    = (id)       => api.get(`/customers/${id}`);
 export const createCustomer = (data)     => api.post('/customers', data);
 export const updateCustomer = (id, data) => api.patch(`/customers/${id}`, data);

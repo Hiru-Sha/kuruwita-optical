@@ -519,7 +519,7 @@ export default function Customers() {
                   setShowDelete(false);
                   setSelected(null);
                   // Refresh list
-                  const listRes = await fetch(`${_BASE}/customers?limit=200`, { headers:{ Authorization:`Bearer ${_token}` } });
+                  const listRes = await fetch(`${_BASE}/customers?limit=1000`, { headers:{ Authorization:`Bearer ${_token}` } });
                   const listData = await listRes.json();
                   setCusts(Array.isArray(listData) ? listData : (listData.data || []));
                 } catch(e) { alert('Delete failed: ' + e.message); }

@@ -8,7 +8,7 @@ const auth   = require('../middleware/auth');
 
 // GET /api/customers
 router.get('/', auth, async (req, res) => {
-  const { search, limit = 200 } = req.query;
+  const { search, limit = 1000 } = req.query;
   try {
     const params = [];
     let where = 'WHERE 1=1';
